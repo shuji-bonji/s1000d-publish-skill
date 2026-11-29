@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.0 (2026-11-30)
+
+### 追加
+
+- **作業中の版を発行する手順（`references/edit.md` の E8）。** s1000d-writer-mcp の `release_issue`（0.12.0 以降の見込み）を使います。発行日・品質保証の状態・`issueType` は利用者に聞き、Skill は決めません。発行の前に `verify_data_module` で確かめ、発行の後に `check_references` と `reconcile_dml` で、古い版を指す参照と DML とのずれを伝えます（[shuji-bonji/s1000d-stack#29](https://github.com/shuji-bonji/s1000d-stack/issues/29)）。
+- 作業中の版を始めるとき（E1a）に、検証のやり直しが要るかを利用者に聞き、要るときは `start_revision` に `qualityAssurance: "unverified"` を渡します。
+
+### 変更
+
+- SKILL.md の「発行は、この Skill では扱わない」を、E8 への案内に直しました。「やらないこと」に、利用者に聞かずに発行すること、検証した事実を作ることを足しました。
+
 ## 0.4.3 (2026-11-24)
 
 ### 変更

@@ -2,15 +2,16 @@
 
 CSDB にある手順・説明のデータモジュール（DM）に、節点を足す・取り除く・移す編集の手順。SKILL.md の「CSDB にある DM を直したいと頼まれたとき」から来る。
 
-s1000d-writer-mcp の次の 3 つのツールを使う（0.6.0 以降）。どれも、元の XML の書き換える範囲だけを書き換え、ほかは 1 文字も変えない。DM を reader で読んで下書きから作り直すことはしない。
+s1000d-writer-mcp の次の 4 つのツールを使う（0.6.0 以降。`release_issue` は 0.12.0 以降）。どれも、元の XML の書き換える範囲だけを書き換え、ほかは 1 文字も変えない。DM を reader で読んで下書きから作り直すことはしない。
 
 | ツール | 行うこと |
 |---|---|
 | `edit_data_module` | 節点を足す・取り除く・移す。`marking` を渡すと、変更の印を付ける |
 | `start_revision` | 発行済みの版から、作業中の版を新しいファイルとして作る |
 | `add_reason_for_update` | 更新の理由（`reasonForUpdate`）を 1 つ足す。本文には触らず、変更の印も付けない |
+| `release_issue` | 作業中の版から、発行済みの版を新しいファイルとして作る（発行番号を 1 つ上げ、`inWork` を `00` にし、発行日を書く） |
 
-writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も無い。その場合は、作業中の版を始めることも、変更の印を付けることもできないと伝える。
+writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も無い。その場合は、作業中の版を始めることも、変更の印を付けることもできないと伝える。writer に `release_issue` が無いとき（0.11.x 以前）は、発行はできないと伝える。
 
 ## できること・できないこと
 
@@ -21,7 +22,8 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 | 足せる節点（下書きの `kind`） | `step`、`para`、`admonition`（`level` が要る）、`listItem` |
 | できない | 表・図・前提条件の品目を足す・取り除く・移すこと。段落の文を書き換えること。`marking` を渡さずに、節点を別の内容に置き換えること（`marking` を渡すときは、remove と insert の組で書ける。E3） |
 | `marking` を渡さない `edit_data_module` が変えないもの | 版（`issueInfo`）と、変更の印（`changeType`・`changeMark`・`reasonForUpdate`） |
-| この手順で行わないこと | 発行（`inWork` を `00` に戻し、発行番号を上げる）、発行日・品質保証の状態の更新。文の一部への変更の印（`changeInline`）。表・図への変更の印 |
+| 発行（E8） | 作業中の版を、発行済みの版にする。発行日と品質保証の状態は、利用者に聞いた値だけを書く |
+| この手順で行わないこと | 文の一部への変更の印（`changeInline`）。表・図への変更の印。DM の削除と復帰。発行した後の、DML とほかの DM・PM の参照の書き換え |
 
 できないことを頼まれたら、できないと伝える。取り除いて足し直せば似た結果になる場合でも、利用者に確かめずに置き換えない（取り除いた要素の属性や `id` は戻らない）。
 
@@ -60,19 +62,21 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
    | `new` | 発行番号が `001` の版から始めるときだけ選べる | 応答の `_notes` に、既定 BREX の BREX-S1-00030 に違反することが書かれる。そのまま利用者に伝える |
 
 2. `revised` か `status` で、発行番号が `002` 以降のときは、更新の理由も聞く（文と `updateReasonType`）。前の版の理由はすべて消えるので、1 つも無いままだと既定 BREX の BREX-S1-00038 に違反する。聞いた理由は、`start_revision` の `reason` に渡す
-3. `start_revision` を、`path`・`csdbDirs`・`issueType`（と `reason`）を付けて、`write` なしで呼ぶ。応答を読む
+3. この変更で、検証のやり直しが要るかを、利用者に聞く（writer 0.12.0 以降）。**自分で決めない。** 変更して検証のやり直しが要る DM は、品質保証の状態を「検証していない」（`unverified`）に戻す決まりがある（仕様書の Chap 3.7 Para 2.3）。要ると答えたら `qualityAssurance: "unverified"` を渡す。要らない・分からないと答えたら渡さない（品質保証の状態は変わらない。発行のときに、E8 でもう一度聞く）
+4. `start_revision` を、`path`・`csdbDirs`・`issueType`（と `reason`・`qualityAssurance`）を付けて、`write` なしで呼ぶ。応答を読む
 
    | 項目 | 読み方 |
    |---|---|
    | `started` | `false` なら、何も行われていない。`refusals[]` の `reason` と `message` を利用者に伝える（`already-in-work`: 既に作業中の版。`deleted-issue`: 削除済みの版。`id-referenced`: 前の版で `delete` の印が付いた要素の `id` を、残る部分が指している） |
    | `fileName` | 作業中の版のファイル名。**元のファイルとは別の名前**（`_012-00_` が `_012-01_` になる） |
+   | `qualityAssurance[]` | 作業中の版に書かれている品質保証の状態。`unverified` が `false` なら、検証済みと書かれたままである |
    | `removed` | 消した前の版の変更の印。`deletedElements[]` は、取り除いた要素（前の版で `changeType="delete"` だったもの）の場所 |
    | `newSchemaErrors[]` | 作業中の版にしたことで増えた XSD のエラー。1 つでもあれば書き込めない。そのまま利用者に伝える |
    | `referencedFromOtherObjects[]` | 取り除いた要素の `id` を、ほかの DM・PM が指している場所。1 つでもあれば書き込めない |
 
-4. 利用者に、次を示して確認を得る: 新しいファイル名、`issueType`、消える前の版の変更の印と理由の数、取り除かれる要素（`deletedElements[]`）。**発行済みの版のファイルは変わらないこと**も伝える
-5. 同じ引数に `write: true` を付けて呼ぶ。`written[]` に新しいファイルのパスが入る。`writeSkipped` が `write-conflict` なら、同じ名前のファイルが既にある。上書きせず、利用者に伝える
-6. **これ以降は、新しいファイル（`written[0]`）を対象にする。** reader でそのファイルを `includeLocation: true` で読み直す（場所は、元のファイルのものを使い回さない。`section` は `content` か `all` にする。`outline` では `textLocations` が付かない）
+5. 利用者に、次を示して確認を得る: 新しいファイル名、`issueType`、品質保証の状態、消える前の版の変更の印と理由の数、取り除かれる要素（`deletedElements[]`）。**発行済みの版のファイルは変わらないこと**も伝える
+6. 同じ引数に `write: true` を付けて呼ぶ。`written[]` に新しいファイルのパスが入る。`writeSkipped` が `write-conflict` なら、同じ名前のファイルが既にある。上書きせず、利用者に伝える
+7. **これ以降は、新しいファイル（`written[0]`）を対象にする。** reader でそのファイルを `includeLocation: true` で読み直す（場所は、元のファイルのものを使い回さない。`section` は `content` か `all` にする。`outline` では `textLocations` が付かない）
 
 ### 変更の印を付けるかを確かめる
 
@@ -207,7 +211,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
    - 作業中の版を始めたか（`start_revision`）。始めたなら、元のファイルと新しいファイル、`issueType`
    - 付けた変更の印（`changes[].mark`）と、指している理由（`id`・`updateReasonType`・文）。印を付けていないなら、付けていないこと
    - `allowReleasedIssue: true` を使ったかどうか
-   - **発行はしていないこと**（`inWork` は `00` に戻していない。発行番号・発行日・品質保証の状態は変えていない）
+   - **発行したかどうか。** E8 を行っていなければ、発行はしていないこと（`inWork` は `00` に戻していない。発行番号・発行日は変えていない）。行ったなら、E8 の 7 の項目
    - 検証状態
 
 ### E7 — 変更の印を付けない変更の理由を足す（`add_reason_for_update`）
@@ -218,6 +222,49 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 2. `add_reason_for_update` を、`path`（作業中の版のファイル）・`csdbDirs`・`reason` を付けて、`write` なしで呼ぶ。`added` が `false` なら、`refusals[]` を伝える（`released-issue`: 発行済みの版。先に E1a）
 3. 足される理由（`reasonForUpdate`）を利用者に示し、確認の後に `write: true` で呼ぶ
 4. 報告に、足した理由（`id`・`updateReasonType`・文）を書く
+
+### E8 — 作業中の版を発行する（`release_issue`）
+
+利用者が「発行する」と言ったときだけ行う。編集が終わっても、自分から発行を始めない。対象は、作業中の版（`inWork` が `00` でない）のファイルである。
+
+1. verify の `verify_data_module` で、作業中の版を検証し、結果を利用者に見せる。XSD のエラーがあれば、発行しても書き込めない（`release_issue` は、XSD のエラーが 1 つでもある結果を書かない）。先に直すかを、利用者に聞く
+2. 次の値を、利用者に聞く。**どれも自分で決めない。**
+
+   | 聞くこと | 渡す引数 | 補足 |
+   |---|---|---|
+   | 発行日 | `issueDate`（`YYYY-MM-DD`） | 発行日の意味（CSDB に入れた日、納品の締め日など）は、プロジェクトが決める。プロジェクトの決まりを聞く。決まりが無いと言われたら、今日の日付を候補として示し、それでよいかを確かめる。確かめずに今日の日付を渡さない |
+   | 品質保証の状態 | `qualityAssurance` | 「検証していない」は `"unverified"`。「検証した」は `{ "first": … }`（2 回目の検証もしたなら `"second"` も）。方法は `tabtop`（机上）・`onobject`（実物）・`ttandoo`（両方）から、利用者が選ぶ。「書かれているままにする」は `"keep"`。reader で読んだいまの状態を示してから聞く |
+   | `issueType` | `issueType` | **`issueType` が `new` のままの作業中の版を、発行番号 `002` 以降として発行するときだけ**聞く（`changed`・`revised`・`status`）。ほかのときは渡さない（渡すと `issue-type-input-error` で断られる） |
+
+3. `release_issue` を、`path`（作業中の版のファイル）・`csdbDirs` と上の値を付けて、`write` なしで呼ぶ。応答を読む
+
+   | 項目 | 読み方 |
+   |---|---|
+   | `released` | `false` なら、何も行われていない。`refusals[]` の `reason` と `message` を利用者に伝える（下の表） |
+   | `issueInfo`・`fileName` | 発行済みの版の番号と、新しいファイル名（`_005-01_` が `_006-00_` になる） |
+   | `qualityAssurance[]` | 発行済みの版に書かれる品質保証の状態 |
+   | `specIssue` | 条件を選ぶのに使った S1000D の版（DM の `xsi:noNamespaceSchemaLocation` から読んだ値） |
+   | `newSchemaErrors[]`・`verification` | 発行済みの版の検証の結果 |
+
+   | `refusals[].reason` | 意味 | 次に行うこと |
+   |---|---|---|
+   | `not-in-work` | 発行済みの版 | 直すなら E1a から。発行するものが無ければ、そう伝える |
+   | `unsupported-issue-type` | 削除・復帰の版 | 扱えないと伝える |
+   | `issue-date-input-error`・`quality-assurance-input-error`・`issue-type-input-error` | 入力が無い・形が違う | 利用者に聞き直す。自分で値を作らない |
+   | `no-quality-assurance`・`multiple-quality-assurance` | 品質保証の要素が無い、または 2 つ以上ある | 書き換えられないと伝える。`"keep"` で発行するかを、利用者に聞く |
+   | `change-marks-need-issue-type` | 変更の印があるのに、`issueType` が印を持てる値でない | そのまま伝える。この手順では直せない |
+   | `reason-for-update-missing` | 発行番号が `002` 以降で、`issueType` が `changed` 以外で、更新の理由が無い | E7 で理由を足してから、もう一度呼ぶ |
+   | `issue-number-overflow` | 次の発行番号を、その S1000D の版の XSD に書けない | そのまま伝える |
+
+4. 利用者に、次を示して確認を得る: 新しいファイル名、発行番号、発行日、品質保証の状態、`issueType`、検証の結果。**作業中の版のファイルは変わらず、取り除かれもしないこと**も伝える
+5. 同じ引数に `write: true` を付けて呼ぶ。`written[]` に新しいファイルのパスが入る。`writeSkipped` が返ったら、`reason` と `detail` をそのまま伝える（`write-conflict`: 同じ名前のファイルが既にある。`schema-invalid`: XSD のエラーがある。上書きも `allowInvalid` も試さない）
+6. 発行済みの版を指しているものを確かめる。verify の `check_references`（ほかの DM・PM の `dmRef`・`pmRef` が、古い版を指していないか）と `reconcile_dml`（DML の行が、古い版のままでないか）を呼び、結果を利用者に伝える。**直すかどうかは利用者が決める。** この Skill は、ほかの DM・PM と DML を書き換えない
+7. 報告に、次を入れる
+   - 作業中の版のファイルと、発行済みの版のファイル。発行番号（前と後）
+   - 発行日、品質保証の状態、`issueType`。**どれも利用者が答えた値であること**
+   - `"keep"` を渡したなら、品質保証の状態を変えていないことと、書かれている状態
+   - 検証状態、6 の結果（古い版を指す参照と、DML とのずれ）
+   - 作業中の版のファイルが CSDB に残っていること
 
 ## やらないこと
 
@@ -230,5 +277,8 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 - 同じ理由の 2 回目からの編集で、`marking.reason` を渡して理由を増やすこと（`marking.reasonRefId` を使う）
 - 作業中の版を始めた後に、元の（発行済みの）ファイルを編集すること
 - 書かずに呼んだ結果を見せる前に、書き込みの確認を取ること。確認の後に編集・文・値を変えたのに、書かずに呼び直さずに書き込むこと
-- 「発行した」「版を上げた」と報告すること（発行番号は上がらない。行ったのは、作業中の版を始めることだけ）
+- `release_issue` が `released: true` で書き込んだとき以外に、「発行した」「版を上げた」と報告すること（`start_revision` は発行番号を上げない。行うのは、作業中の版を始めることだけ）
+- 利用者に聞かずに、`release_issue` を呼ぶこと、発行日・品質保証の状態・`issueType` を決めること。今日の日付を、確かめずに発行日にすること
+- 検証した事実を作ること（利用者が検証したと答えていないのに、`qualityAssurance` に `first` を渡すこと）
+- 発行した後に、ほかの DM・PM の参照や DML を、利用者に聞かずに書き換えること。作業中の版のファイルを取り除くこと
 - `marking` を渡していないのに、「変更の印を付けた」と報告すること
