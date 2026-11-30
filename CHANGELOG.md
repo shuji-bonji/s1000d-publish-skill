@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 (2026-12-01)
+
+### 追加
+
+- **新しく作る DM・PM の S1000D の版（`issue`）の扱い。** s1000d-writer-mcp 0.15.0 以降は、`issue` を省くと、利用者の設定（環境変数 `S1000D_DEFAULT_ISSUE`、設定ファイルの `defaultIssue`）の版で作り、設定が無ければ Issue 7 で作ります（[shuji-bonji/s1000d-stack#35](https://github.com/shuji-bonji/s1000d-stack/issues/35)）。Skill は版を決めません。利用者が指定したときだけ `issue` を渡し、出力先の CSDB にある DM の版と、これから作る版を利用者に確かめ、応答の `_notes` に書かれた版を報告に書きます。設定ファイルや環境変数は書き換えません。
+- パッチの版は英字まで書くこと（`"4.1.A"`）を書きました（[shuji-bonji/s1000d-stack#36](https://github.com/shuji-bonji/s1000d-stack/issues/36)）。
+
 ## 0.7.0 (2026-11-30)
 
 ### 追加

@@ -49,6 +49,19 @@ writer か verify が未接続なら、作業は成立しない。次を伝え�
 | 機密区分（`securityClassification`） | **必須。** 値は解釈されず、そのまま書かれる。利用者に聞く |
 | 言語 | `languageIsoCode` と `countryIsoCode`（例: `ja` / `JP`） |
 | 適用性の表示文（`applic.displayText`） | 省くと `input-error`（`path` は `/applic`。writer 0.1.x では XSD の検証で落ちる）。全製品に当てはまるなら「すべて」など、利用者の言葉で |
+| S1000D の版（`issue`） | 新しく作る DM の S1000D の版。利用者が指定したときだけ渡す。省くと、利用者の設定の版、設定が無ければ Issue 7（下の「作る DM の S1000D の版」） |
+
+#### 作る DM の S1000D の版（`issue`）
+
+新しく作る DM・PM の S1000D の版（Issue 7、4.2 など）は、プロジェクトが決める。**Skill は決めない。**（s1000d-writer-mcp 0.15.0 以降）
+
+1. 利用者が版を指定したときだけ、`issue` に渡す（`"4.2"`。パッチの版は英字まで書く: `"4.1.A"`）
+2. 指定が無ければ `issue` を省く。省くと、利用者の設定（環境変数 `S1000D_DEFAULT_ISSUE`、または設定ファイル `~/.config/s1000d-stack/config.json` の `defaultIssue`）の版で作られる。設定も無ければ Issue 7 になる
+3. 出力先の CSDB に DM が既にあるときは、reader の `list_data_modules` の `issue`（DM ごとの S1000D の版）を見る。`build_data_module` の前に、CSDB にある版と、これから作る版（利用者の指定。無ければ設定か Issue 7）を利用者に伝え、その版でよいかを確かめる。CSDB の版に合わせて `issue` を勝手に渡さない。CSDB には版の違う DM が同居でき、どの版で作るかはプロジェクトの決定である
+4. 応答の `_notes` の `issue:` で始まる文に、作った版と、それが引数・設定・組み込みの既定のどれで決まったかが書いてある。報告にその版を書く。設定の誤り（`"defaultIssue" … it is ignored`）が `_notes` にあれば、設定した版ではなく Issue 7 で作られているので、利用者に伝えて止まる
+5. 設定は利用者のもの。Skill は設定ファイルや環境変数を書き換えない。既にある DM を別の版に書き換えることもしない（その操作は無い）
+
+`input-error` の `detail` の末尾に `This was to be built for S1000D Issue …` とあるときは、設定の版に置けないものを下書きが含んでいる。下書きのその箇所を直すか、別の版で作るかを利用者に聞く。
 
 #### CSDB にある DM を直したいと頼まれたとき
 
@@ -116,7 +129,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 | `appliedFixes[]` | 自動で直したもの（`confidence: exact`）。変更前後を報告に載せる |
 | `fixes[]`、`byConfidence` | 残った修正 |
 | `ledger`、`icnNext` | 次の呼び出しに渡す |
-| `_notes` | 補った値（`issueDate`、企業コード、`preliminaryRqmts` の補いなど）。省かず確かめる |
+| `_notes` | 補った値（`issueDate`、企業コード、`preliminaryRqmts` の補いなど）と、作った S1000D の版（`issue:` で始まる文）。省かず確かめる |
 
 検証状態の書き方（原則 5）:
 
