@@ -1,5 +1,15 @@
 # Changelog
 
+## 未リリース
+
+### 追加
+
+- **応答に `knownViolations[]` があるときの扱い（`references/edit.md`）。** s1000d-writer-mcp 0.13.0 以降は、断らずに行った操作の結果が、その DM の S1000D の版の決まりに違反すると分かっているときに、`knownViolations[]` を返します。書き込む前に利用者に伝え、報告に書きます（[shuji-bonji/s1000d-stack#31](https://github.com/shuji-bonji/s1000d-stack/issues/31)）。
+
+### 変更
+
+- 変更の印を付けられる `issueType` の説明を、DM の S1000D の版ごとに書き分けました（Issue 4.0〜4.2 では `changed`・`rinstate-changed` だけ。[shuji-bonji/s1000d-stack#30](https://github.com/shuji-bonji/s1000d-stack/issues/30)）。
+
 ## 0.5.0 (2026-11-30)
 
 ### 追加

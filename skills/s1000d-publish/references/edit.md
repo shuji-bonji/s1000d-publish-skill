@@ -84,7 +84,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 
 | 利用者の答え | 行うこと |
 |---|---|
-| 技術的な変更など、変更の印で示す変更 | `edit_data_module` に `marking` を渡す（E3 の「変更の印」）。DM の `issueType` が `changed`・`status`（と `rinstate-changed`・`rinstate-status`）のときだけ付けられる |
+| 技術的な変更など、変更の印で示す変更 | `edit_data_module` に `marking` を渡す（E3 の「変更の印」）。DM の `issueType` が、変更の印を持てる値のときだけ付けられる。Issue 7 の DM では `changed`・`status`（と `rinstate-changed`・`rinstate-status`）、Issue 4.0〜4.2 の DM では `changed`（と `rinstate-changed`）だけ（writer 0.13.0 以降。それより前は、どの版でも `status` に付けられた） |
 | 編集上の変更（誤字の訂正など。`urt01`） | `marking` を渡さずに編集する（編集上の変更に、変更の印を付けてはならない）。理由は、編集の後に `add_reason_for_update` で足す（E7） |
 | 変更の印も理由も付けない（試作・練習） | `marking` を渡さずに編集する。報告に、印も理由も付けていないと書く |
 
@@ -265,6 +265,16 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
    - `"keep"` を渡したなら、品質保証の状態を変えていないことと、書かれている状態
    - 検証状態、6 の結果（古い版を指す参照と、DML とのずれ）
    - 作業中の版のファイルが CSDB に残っていること
+
+### 応答に `knownViolations[]` があるとき
+
+writer 0.13.0 以降は、断らずに行った操作の結果が、その DM の S1000D の版の決まりに違反すると分かっているときに、応答に `knownViolations[]` を返す（`_notes` にも、`VIOLATION` で始まる文が入る）。`edit_data_module`・`add_reason_for_update`・`start_revision`・`release_issue` が返す。
+
+- **書き込む前に、利用者に伝える。** `message` と `rule` を、そのまま示す。違反の無い結果として扱わない
+- 続けるかどうかは、利用者が決める。自分で取りやめたり、別の方法に替えたりしない
+- 報告に、`knownViolations[]` の `code`・`specIssue`・`rule` を書く。無ければ、書かない
+
+いま返るのは 1 種類（`reason-for-update-on-issue-001`）である。Issue 4.0 系の DM で、発行番号が `001` の作業中の版に更新の理由を足したときに返る。Issue 4.0 は、発行番号 `001` の DM に更新の理由を置くことを認めていないが、変更の印を付けるには理由が要るので、writer は足したうえで知らせる。`002-00` として発行すると、この違反は無くなる。
 
 ## やらないこと
 
