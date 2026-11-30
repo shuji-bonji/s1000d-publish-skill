@@ -32,7 +32,7 @@ DM を作って入れた後の報告（Phase 9）。見出しは変えず、該�
 ## 5. 検証状態
 | 工程 | 結果 | 備考 |
 |---|---|---|
-| XSD | <valid / invalid / schema-not-found / not-run> | schema-not-found と not-run は「検証していない」 |
+| XSD | <valid / invalid / schema-not-found / not-run> | schema-not-found と not-run は「検証していない」。`schema.missingIssue` があれば「Issue <needed> の XSD なし（見つかったのは Issue <found>）」と足りない版を書く |
 | BREX | <passed / violations / incomplete / not-run> | `manualChecks` は人の確認が要る |
 | 参照 | <resolved / unresolved> | 内訳: 仕様書への参照のみ <n>、素材の原本なし <n>、その他 <n> |
 

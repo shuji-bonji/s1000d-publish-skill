@@ -124,12 +124,25 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 |---|---|---|
 | `schema.state: valid` | 「XSD の検証で違反なし」 | 「S1000D 準拠」 |
 | `schema.state: schema-not-found` | 「XSD が見つからず、XSD 検証は行われていない」。`S1000D_SPEC_DIR` の設定を案内 | 「合格」「問題なし」 |
+| `schema.state: schema-not-found` で、`schema.missingIssue` がある | 「この文書は S1000D Issue <needed> だが、置かれている XSD は Issue <found> だけで、XSD 検証は行われていない」。**作業を止め**、足りない版を伝える（下の「文書の版の XSD が無いとき」） | 「合格」「問題なし」。別の版の XSD で確かめたことにする書き方 |
 | `brex.state: passed` | 「機械で検査できる BREX のルールで違反なし。`manualChecks` は人の確認が要る」 | 「BREX 準拠」 |
 | `brex.state: incomplete` / `not-run` | 「BREX は未確認」 | 「合格」 |
 | `references.state: unresolved` | 内訳を確かめて書く（次の注意） | 一括で「参照切れ」「問題なし」 |
 
 > [!NOTE]
 > 仕様書の章への `dmRef`（モデル識別コード `S1000D`。既定 BREX への参照など）は、プロジェクトの CSDB に無いのが通常で、誤りではない。`verification.references` に `specificationReferences`（件数）が付く版では、これは `unresolvedCount` に入らず、仕様書への参照だけが残っていても `references.state` は `resolved` になる。そのときは「参照はすべて解決。仕様書への参照 N 件は CSDB の外」と書く。`specificationReferences` が付かない古い版では、`references.state` が `unresolved` でも、原因が仕様書への参照だけのことがある。`fixes[]` が空で `omitted.specificationReferences` が `unresolvedCount` と同じなら、残りは仕様書への参照だけなので、「仕様書への参照のみ未解決」と書く。内訳に迷ったら verify の `check_references` で確かめる。`csdbDirs` を渡さないと、参照を探す先が無いという `none` の修正が 1 件付く。
+
+#### 文書の版の XSD が無いとき（`schema.missingIssue`）
+
+`verification.schema.missingIssue`（例: `{ "needed": "4.0", "found": ["7"] }`）は、文書の版（`needed`）の XSD が無く、XSD 検証を行っていないことを表す（s1000d-writer-mcp 0.14.0・s1000d-verify-mcp 0.13.0・s1000d-reader-mcp 0.19.0 以降）。Issue 4.0 の文書が Issue 7 の XSD に通っても、Issue 4.0 に沿っていることは分からないので、MCP は別の版の XSD では検証しない。s1000d-writer-mcp は、このとき `write: true` でも書かない（`writeSkipped.reason` が `schema-issue-mismatch`。`allowInvalid: true` でも書かない）。
+
+1. **作業を止める。** 書き込み（`write: true`）や次の DM に進まない。`allowInvalid: true` を渡したり、verify の `validate_schema` の `issue` に別の版を渡したりして、通ったことにしない
+2. 利用者に、文書の版（`needed`）、見つかった XSD の版（`found`）、足りない版を伝える。応答の `_notes` の先頭の文に、配布物を置くまでの操作がある。そのまま伝える: [S1000D Downloads](https://users.s1000d.org/) で `needed` の版の配布物を入手する → 「XML Schema Package」の zip を `S1000D_SPEC_DIR` の下に展開する（複数の版を並べて置ける） → verify の `list_schemas` で確かめる
+3. 配布物は、この Skill では入手しない（利用条件により再配布できない。入手するのは利用者）
+4. 利用者が置いたら、verify の `list_schemas` で `needed` の版が一覧に出ることを確かめ、止めたところからやり直す
+5. 利用者が「その版の XSD 無しで進める」と言ったときは、`write: false` で XML を返すところまでを行い、報告の XSD の欄に「未検証（Issue <needed> の XSD なし）」と書く。CSDB には書き込めない
+
+`verification.schema.issueNotCompared`（`document` / `schema` / `both`）があるときは、文書の版と XSD の版を比べられないまま検証している。`valid` でも、使った XSD が文書の版のものかは確かめられていない。報告の XSD の欄にそう書き、文書の版を利用者に確かめる。
 
 > [!NOTE]
 > **`totals` や参照の状態を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。`csdbDirs` に書き込み先だけを渡すと、`brexDmRef` が指す既定 BREX への参照が未解決として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、`verify_csdb` に既定 BREX のフォルダーまで渡すと、既定 BREX 自身の DM も検証の対象に入り、`totals` の件数に加わる。自分が作った DM の件数と合わせるときは、`results[]` の `path` で分けて数える。
@@ -160,7 +173,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 1. 書き込み先（`csdbDirs` の 1 件目）、ファイル名、版を利用者に示し、**確認を得る**
 2. `build_data_module` を `write: true` で呼ぶ。`overwrite` は既定の `false` のまま。`write-conflict` が返ったら、同じ名前のファイルがあるので、上書きするか、版を上げるかを利用者に聞く
    - **版に注意する。** 下書きに `issueInfo` を決めていないと、CSDB に同じ DMC の DM が既にあるとき、版は `issuePolicy`（既定は発行番号を上げる）に従って進む。つまり同じ下書きを `write: true` でもう一度呼んでも `write-conflict` にはならず、次の版（`_002-00`）が書かれる。意図しない版が増えないように、版を決めてから呼ぶ（下書きに `issueInfo` を入れる）。呼び直しのときは、前の応答の `issueInfo` を下書きに渡す。同じ版を置き換えるのは、利用者が明示したときの `overwrite: true` だけ
-3. XSD に違反する DM は書かれない（`schema-invalid`）。`allowInvalid: true` は、利用者が明示したときだけ
+3. XSD に違反する DM は書かれない（`schema-invalid`）。`allowInvalid: true` は、利用者が明示したときだけ。文書の版の XSD が無い DM も書かれない（`schema-issue-mismatch`。`allowInvalid: true` でも書けない）。Phase 5 の「文書の版の XSD が無いとき」に従う
 4. 応答の `written`（書いたパス）を控える。`ledger` と `icnNext` の保存を提案する
 5. 書いた DM を `verify_data_module`（`path`、`csdbDirs`）で確かめる。結果を Phase 5 の書き方で報告する。書いた直後のファイルが verify・reader から見えるかは Phase 8 の注意を読む
 
