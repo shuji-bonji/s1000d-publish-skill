@@ -99,7 +99,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 
 - **情報コードの既定は無い。** 省略は `input-error`（`/allocation/rules/infoCodeByKind/<種類>`）。意味はプロジェクトが決めるので、利用者が登録したコードを聞く
 - 試作で見本の値を示すときは「試作用の値で意味を持たない。実納品では登録したコードを使う」と必ず添える
-- **`brexDmRef`（従う BREX の DMC）**: 省くと、`S1000D_SPEC_DIR` にある既定 BREX が入る。**既定 BREX が見つからないときは、`brexDmRef` ごと省かれ、BREX は 1 層も照合されない**（`verification.brex.state` は `not-run`。writer 0.1.2 以降は `_notes` にも「BREX was not checked」と出る）。この状態を「BREX 合格」と書かない。プロジェクトの BREX があれば、その DMC を利用者に聞いて渡す
+- **`brexDmRef`（従う BREX の DMC）**: 省くと、`S1000D_SPEC_DIR` にある、**作る S1000D の版の**既定 BREX が入る（writer 0.16.0 以降。版の違う配布物を並べて置いていても、作る版のものが選ばれる。別の版の既定 BREX は代わりに使われない）。**作る版の既定 BREX が見つからないときは、`brexDmRef` ごと省かれ、BREX は 1 層も照合されない**（`verification.brex.state` は `not-run`。writer 0.1.2 以降は `_notes` にも「BREX was not checked」と出る）。この状態を「BREX 合格」と書かない。プロジェクトの BREX があれば、その DMC を利用者に聞いて渡す
 - 続きの作業なら、前回の応答の `ledger` を `allocation.ledger` に、`icnNext` を `allocation.icn.next` に渡す。**渡さないと、同じ `sourceId` でも分解コードが進んで別の DMC になる**。版を上げるときに DMC を変えたくなければ、台帳を渡す（保存先の例: `<プロジェクト>.ledger.json`。保存は利用者の確認の後）
 
 ### Phase 4 — 下書きを作る
@@ -140,6 +140,8 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 | `schema.state: schema-not-found` で、`schema.missingIssue` がある | 「この文書は S1000D Issue <needed> だが、置かれている XSD は Issue <found> だけで、XSD 検証は行われていない」。**作業を止め**、足りない版を伝える（下の「文書の版の XSD が無いとき」） | 「合格」「問題なし」。別の版の XSD で確かめたことにする書き方 |
 | `brex.state: passed` | 「機械で検査できる BREX のルールで違反なし。`manualChecks` は人の確認が要る」 | 「BREX 準拠」 |
 | `brex.state: incomplete` / `not-run` | 「BREX は未確認」 | 「合格」 |
+| `brex.missingIssue` がある（`brex.state` は `incomplete`） | 「この文書は S1000D Issue <needed> だが、BREX の連鎖は Issue <found> の既定 BREX（`brex.mismatchedDefaultBrex`）につながっていて、既定 BREX には照合されていない」。利用者に伝える（下の「既定 BREX に照合していないとき」） | 「BREX は合格」「既定 BREX に通った」 |
+| `brex.defaultBrexReached` が `false`（`brex.state` は `passed` でもあり得る） | 「連鎖の <layers> 層に照合した。連鎖は S1000D の既定 BREX に届いておらず、既定 BREX の決まりには照合していない」 | 「既定 BREX に照合して違反なし」 |
 | `references.state: unresolved` | 内訳を確かめて書く（次の注意） | 一括で「参照切れ」「問題なし」 |
 
 > [!NOTE]
@@ -159,6 +161,14 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 
 > [!NOTE]
 > **`totals` や参照の状態を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。`csdbDirs` に書き込み先だけを渡すと、`brexDmRef` が指す既定 BREX への参照が未解決として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、`verify_csdb` に既定 BREX のフォルダーまで渡すと、既定 BREX 自身の DM も検証の対象に入り、`totals` の件数に加わる。自分が作った DM の件数と合わせるときは、`results[]` の `path` で分けて数える。
+
+#### 既定 BREX に照合していないとき（`brex.missingIssue`・`brex.defaultBrexReached`）
+
+s1000d-writer-mcp 0.16.0・s1000d-verify-mcp 0.15.0・s1000d-reader-mcp 0.21.0 以降は、既定 BREX を文書の S1000D の版に合わせて扱う。既定 BREX は、その版の仕様書の決まりを書いたもので、版ごとに DMC が違う（Issue 7 は `S1000D-J-04-10-0301-00A-022A-D`、Issue 4.2 は `S1000D-F-…`）。
+
+- **`brex.missingIssue` があるとき**（例: `{ "needed": "4.2", "found": ["7"] }`）: 文書か、連鎖の中の BREX が、文書と違う版の既定 BREX を `brexDmRef` で指している。MCP は、その既定 BREX には照合しない（違う版の決まりに通っても、文書の版の決まりに沿っていることは分からない）。`brex.state` は `incomplete` になる。利用者に、文書の版（`needed`）、連鎖がつながっていた既定 BREX（`brex.mismatchedDefaultBrex`）とその版（`found`）を伝える。**どの BREX に従うかはプロジェクトの決定なので、`brexDmRef` を勝手に書き換えない。** 版は、パッチを外した元の版で比べられている（`4.1` の文書と、`S1000D_4-1-A` を宣言する既定 BREX は同じ版）
+- **`brex.defaultBrexReached` が `false` のとき**: 照合した層の中に、S1000D の既定 BREX が無い。連鎖が、自分自身を参照する自作の BREX で終わっている場合などである。`brex.state` は `passed` のままのことがある。報告には「連鎖の層に照合した。既定 BREX の決まりには照合していない」と書く。`_notes` にも同じ内容の文がある
+- BREX の `incomplete` は、書き込みを止めない（書き込みの条件は XSD の結果）。書く前に、上の内容を利用者に伝えて確かめる
 
 ### Phase 6 — 残った修正を片付ける
 
