@@ -141,6 +141,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 | `brex.state: passed` | 「機械で検査できる BREX のルールで違反なし。`manualChecks` は人の確認が要る」 | 「BREX 準拠」 |
 | `brex.state: incomplete` / `not-run` | 「BREX は未確認」 | 「合格」 |
 | `brex.missingIssue` がある（`brex.state` は `incomplete`） | 「この文書は S1000D Issue <needed> だが、BREX の連鎖は Issue <found> の既定 BREX（`brex.mismatchedDefaultBrex`）につながっていて、既定 BREX には照合されていない」。利用者に伝える（下の「既定 BREX に照合していないとき」） | 「BREX は合格」「既定 BREX に通った」 |
+| `brex.layerIssues[]` に `newerIssue`・`requestedNotFound`・`inWork` のどれかがある（`brex.state` は `passed` でもあり得る） | 「発行番号 <used> の BREX に照合した」と、当てはまる事実（下の「照合した BREX の発行番号」） | 「最新の BREX に合格」 |
 | `brex.defaultBrexReached` が `false`（`brex.state` は `passed` でもあり得る） | 「連鎖の <layers> 層に照合した。連鎖は S1000D の既定 BREX に届いておらず、既定 BREX の決まりには照合していない」 | 「既定 BREX に照合して違反なし」 |
 | `references.state: unresolved` | 内訳を確かめて書く（次の注意） | 一括で「参照切れ」「問題なし」 |
 
@@ -169,6 +170,22 @@ s1000d-writer-mcp 0.16.0・s1000d-verify-mcp 0.15.0・s1000d-reader-mcp 0.21.0 �
 - **`brex.missingIssue` があるとき**（例: `{ "needed": "4.2", "found": ["7"] }`）: 文書か、連鎖の中の BREX が、文書と違う版の既定 BREX を `brexDmRef` で指している。MCP は、その既定 BREX には照合しない（違う版の決まりに通っても、文書の版の決まりに沿っていることは分からない）。`brex.state` は `incomplete` になる。利用者に、文書の版（`needed`）、連鎖がつながっていた既定 BREX（`brex.mismatchedDefaultBrex`）とその版（`found`）を伝える。**どの BREX に従うかはプロジェクトの決定なので、`brexDmRef` を勝手に書き換えない。** 版は、パッチを外した元の版で比べられている（`4.1` の文書と、`S1000D_4-1-A` を宣言する既定 BREX は同じ版）
 - **`brex.defaultBrexReached` が `false` のとき**: 照合した層の中に、S1000D の既定 BREX が無い。連鎖が、自分自身を参照する自作の BREX で終わっている場合などである。`brex.state` は `passed` のままのことがある。報告には「連鎖の層に照合した。既定 BREX の決まりには照合していない」と書く。`_notes` にも同じ内容の文がある
 - BREX の `incomplete` は、書き込みを止めない（書き込みの条件は XSD の結果）。書く前に、上の内容を利用者に伝えて確かめる
+
+#### 照合した BREX の発行番号（`brex.layerIssues`）と、`brexDmRef` の無い文書（`brex.noBrexDmRef`）
+
+s1000d-writer-mcp 0.17.0・s1000d-verify-mcp 0.16.0・s1000d-reader-mcp 0.22.0 以降は、`brexDmRef` に発行番号（`issueInfo`）が書かれていれば、その発行番号の BREX に照合する。ここでの発行番号は、BREX のデータモジュール自身の版（`004-00` の形）で、S1000D の Issue とは別のものである。
+
+`verification.brex.layerIssues[]` に、照合した層ごとの BREX の DMC（`brex`）、`brexDmRef` が指した発行番号（`requested`）、照合に使った発行番号（`used`）が入る。**報告の「照合した BREX」の欄に、層ごとに DMC と `used` をいつも書く。** 次の 3 つは `brex.state` に出ない（`passed` のままのことがある）。当てはまる層があれば、同じ欄に必ず書く。
+
+| 応答（`layerIssues[]` の項目） | 報告に書くこと |
+|---|---|
+| `newerIssue` がある | 「発行番号 <used> の BREX に照合した。CSDB には、もっと新しい <newerIssue> がある。新しい版の決まりに沿っているかは確かめていない」 |
+| `requestedNotFound` が `true` | 「`brexDmRef` は発行番号 <requested> を指しているが、その BREX は見つからず、<used> で照合した」 |
+| `inWork` が `true` | 「作業中の版（<used>）の BREX に照合した。決まりは発行されておらず、変わり得る」 |
+
+- どの BREX のどの発行番号に従うかはプロジェクトの決定なので、`brexDmRef` の書き換えを提案しない。事実を伝えるだけにする
+- 照合した層のルールを `explain_brex`・`lookup_value` で読むときは、`brex` にその層の DMC、`brexIssue` に `used` を渡す（s1000d-brex-mcp 0.11.0 以降）。`brexIssue` を省くと、発行番号のいちばん大きい BREX が説明され、照合した BREX と違うことがある
+- **`brex.state` が `not-run` で、`brex.noBrexDmRef` があるとき**（s1000d-writer-mcp 0.18.0・s1000d-verify-mcp 0.17.0・s1000d-reader-mcp 0.23.0 以降）: 文書に `brexDmRef` が無く、BREX に照合していない。`optional`（ICN メタデータファイル。XSD が `brexDmRef` の省略を認めている）と `not-in-schema`（S1000D Issue 4.0 系の、データモジュール以外の文書。XSD に `brexDmRef` を置く場所が無い）は、誤りではない。「BREX には照合していない（`brexDmRef` の無い ICN メタデータファイル）」のように書き、不備として挙げない。`missing` は、XSD が `brexDmRef` を求めている文書である。`verify_csdb` の `totals.brexRequestedIssueNotFound`・`brexNewerIssueAvailable`・`brexInWork` が 1 以上なら、その件数も報告に書く
 
 ### Phase 6 — 残った修正を片付ける
 

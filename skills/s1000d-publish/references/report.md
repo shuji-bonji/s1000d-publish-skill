@@ -34,6 +34,7 @@ DM を作って入れた後の報告（Phase 9）。見出しは変えず、該�
 |---|---|---|
 | XSD | <valid / invalid / schema-not-found / not-run> | schema-not-found と not-run は「検証していない」。`schema.missingIssue` があれば「Issue <needed> の XSD なし（見つかったのは Issue <found>）」と足りない版を書く |
 | BREX | <passed / violations / incomplete / not-run> | `manualChecks` は人の確認が要る |
+| 照合した BREX | <層ごとに「<BREX の DMC>（発行番号 <used>）」。照合した層が無ければ「なし」> | `brex.layerIssues[]` から書く。`newerIssue`（もっと新しい版がある）・`requestedNotFound`（指した版が無く別の版で照合した）・`inWork`（作業中の版で照合した）に当たる層があれば、その旨を必ず書く。`not-run` で `brex.noBrexDmRef` が `optional`・`not-in-schema` なら「`brexDmRef` の無い文書（誤りではない）」と書く |
 | 参照 | <resolved / unresolved> | 内訳: 仕様書への参照のみ <n>、素材の原本なし <n>、その他 <n> |
 
 - 検証した時点: <組み立て直後 / 書き込み後に `verify_data_module` を実施>
