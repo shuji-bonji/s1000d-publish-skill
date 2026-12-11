@@ -34,6 +34,7 @@ writer か verify が未接続なら、作業は成立しない。次を伝え�
 - `/plugin install s1000d-writer-mcp@shuji-bonji` と `/plugin install s1000d-verify-mcp@shuji-bonji`
 - または `npx @shuji-bonji/s1000d-writer-mcp` と `npx @shuji-bonji/s1000d-verify-mcp`
 - XSD 検証には、利用者が s1000d.org から入手した配布物の展開先を `S1000D_SPEC_DIR` に指定する必要がある（Claude Desktop の plugin では環境変数が渡らないので `~/.config/s1000d-stack/config.json` の `specDir` に書く）
+- 出力先の CSDB は起動時の設定（`S1000D_CSDB_DIR`、または設定ファイルの `csdbDirs`）だけで決まる。CSDB の外の材料（下書きの JSON・素材など）を読ませるなら、入力の置き場所（`S1000D_INPUT_DIRS`、または設定ファイルの `inputDirs`。読むだけ）も設定する。書いたら MCP を起動し直す。ツールの引数で `csdbDirs` は渡せない（writer 0.21.0・verify 0.20.0・reader 0.26.0・brex 0.15.0 以降。渡すと `argument-removed`）。`path` は、絶対パスか、入力の置き場所・CSDB を基準にした相対パスで渡す。どちらの外は `outside-locations` で断られる。設定の外を読ませるための別の道は探さず、利用者に設定を頼む
 
 ## 手順
 
@@ -45,7 +46,7 @@ writer か verify が未接続なら、作業は成立しない。次を伝え�
 |---|---|
 | 材料 | 文章、メモ、箇条書き、以前に作った下書きのいずれか。**CSDB にある DM の XML は材料にしない**（下の「CSDB にある DM を直したいと頼まれたとき」） |
 | 新規か、材料を直して版を上げるか | 版を上げるなら、対象の DMC と、版の上げ方（`issuePolicy`: 発行番号を上げる / 作業中番号を上げる / 据え置き）。元の材料（文章か下書き）が利用者の手元にあることも確かめる |
-| 出力先の CSDB（`csdbDirs`） | 1 件目が書き込み先。**無いと、参照を解決できず、書き込みもできない** |
+| 出力先の CSDB（設定の `csdbDirs` / `S1000D_CSDB_DIR`） | 1 件目が書き込み先。**設定されていないと、参照を解決できず、書き込みもできない**。引数では渡せないので、無ければ利用者に設定と MCP の起動し直しを頼む |
 | 機密区分（`securityClassification`） | **必須。** 値は解釈されず、そのまま書かれる。利用者に聞く |
 | 言語 | `languageIsoCode` と `countryIsoCode`（例: `ja` / `JP`） |
 | 適用性の表示文（`applic.displayText`） | 省くと `input-error`（`path` は `/applic`。writer 0.1.x では XSD の検証で落ちる）。全製品に当てはまるなら「すべて」など、利用者の言葉で |
@@ -116,7 +117,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 
 ### Phase 5 — 書かずに組み立てて検証する
 
-`build_data_module` を `write: false` で呼ぶ（`draft`、`allocation`、`csdbDirs`）。`includeXml` という引数は無い（XML は常に応答に付く。長いので、利用者に XML を貼って見せない）。
+`build_data_module` を `write: false` で呼ぶ（`draft`、`allocation`）。`includeXml` という引数は無い（XML は常に応答に付く。長いので、利用者に XML を貼って見せない）。
 
 **`input-error`**（`error.code`）が返ったときは、何も書かれていない。`error.path` の箇所だけを直して呼び直す（読み方は [references/draft.md](references/draft.md)）。`path` が `/allocation/...` のときは、下書きではなく採番の規則の誤りなので、利用者に聞く。
 
@@ -146,7 +147,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 | `references.state: unresolved` | 内訳を確かめて書く（次の注意） | 一括で「参照切れ」「問題なし」 |
 
 > [!NOTE]
-> 仕様書の章への `dmRef`（モデル識別コード `S1000D`。既定 BREX への参照など）は、プロジェクトの CSDB に無いのが通常で、誤りではない。`verification.references` に `specificationReferences`（件数）が付く版では、これは `unresolvedCount` に入らず、仕様書への参照だけが残っていても `references.state` は `resolved` になる。そのときは「参照はすべて解決。仕様書への参照 N 件は CSDB の外」と書く。`specificationReferences` が付かない古い版では、`references.state` が `unresolved` でも、原因が仕様書への参照だけのことがある。`fixes[]` が空で `omitted.specificationReferences` が `unresolvedCount` と同じなら、残りは仕様書への参照だけなので、「仕様書への参照のみ未解決」と書く。内訳に迷ったら verify の `check_references` で確かめる。`csdbDirs` を渡さないと、参照を探す先が無いという `none` の修正が 1 件付く。
+> 仕様書の章への `dmRef`（モデル識別コード `S1000D`。既定 BREX への参照など）は、プロジェクトの CSDB に無いのが通常で、誤りではない。`verification.references` に `specificationReferences`（件数）が付く版では、これは `unresolvedCount` に入らず、仕様書への参照だけが残っていても `references.state` は `resolved` になる。そのときは「参照はすべて解決。仕様書への参照 N 件は CSDB の外」と書く。`specificationReferences` が付かない古い版では、`references.state` が `unresolved` でも、原因が仕様書への参照だけのことがある。`fixes[]` が空で `omitted.specificationReferences` が `unresolvedCount` と同じなら、残りは仕様書への参照だけなので、「仕様書への参照のみ未解決」と書く。内訳に迷ったら verify の `check_references` で確かめる。CSDB が設定されていないと、参照を探す先が無いという `none` の修正が 1 件付く。
 
 #### 文書の版の XSD が無いとき（`schema.missingIssue`）
 
@@ -161,7 +162,7 @@ brex があれば、`explain_brex` で、利用者のプロジェクトの BREX 
 `verification.schema.issueNotCompared`（`document` / `schema` / `both`）があるときは、文書の版と XSD の版を比べられないまま検証している。`valid` でも、使った XSD が文書の版のものかは確かめられていない。報告の XSD の欄にそう書き、文書の版を利用者に確かめる。
 
 > [!NOTE]
-> **`totals` や参照の状態を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。`csdbDirs` に書き込み先だけを渡すと、`brexDmRef` が指す既定 BREX への参照が未解決として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、`verify_csdb` に既定 BREX のフォルダーまで渡すと、既定 BREX 自身の DM も検証の対象に入り、`totals` の件数に加わる。自分が作った DM の件数と合わせるときは、`results[]` の `path` で分けて数える。
+> **`totals` や参照の状態を読むときの注意（spec モード: 配布物の既定 BREX を使うとき）。** 既定 BREX は仕様書の配布物（`S1000D_SPEC_DIR`）の中にあり、CSDB のフォルダーには無い。CSDB に書き込み先だけを設定していると、`brexDmRef` が指す既定 BREX への参照が未解決として数えられることがある（core 0.8.1 以降、つまり verify 0.6.1 では、BREX の工程でたどれた層は解決済みになる）。逆に、CSDB の設定に既定 BREX のフォルダーまで入れると、既定 BREX 自身の DM も検証の対象に入り、`totals` の件数に加わる。自分が作った DM の件数と合わせるときは、`results[]` の `path` で分けて数える。
 
 #### 既定 BREX に照合していないとき（`brex.missingIssue`・`brex.defaultBrexReached`）
 
@@ -210,16 +211,16 @@ s1000d-writer-mcp 0.17.0・s1000d-verify-mcp 0.16.0・s1000d-reader-mcp 0.22.0 �
 
 ### Phase 7 — 書き込む
 
-1. 書き込み先（`csdbDirs` の 1 件目）、ファイル名、版を利用者に示し、**確認を得る**
+1. 書き込み先（設定の CSDB の 1 件目）、ファイル名、版を利用者に示し、**確認を得る**
 2. `build_data_module` を `write: true` で呼ぶ。`overwrite` は既定の `false` のまま。`write-conflict` が返ったら、同じ名前のファイルがあるので、上書きするか、版を上げるかを利用者に聞く
    - **版に注意する。** 下書きに `issueInfo` を決めていないと、CSDB に同じ DMC の DM が既にあるとき、版は `issuePolicy`（既定は発行番号を上げる）に従って進む。つまり同じ下書きを `write: true` でもう一度呼んでも `write-conflict` にはならず、次の版（`_002-00`）が書かれる。意図しない版が増えないように、版を決めてから呼ぶ（下書きに `issueInfo` を入れる）。呼び直しのときは、前の応答の `issueInfo` を下書きに渡す。同じ版を置き換えるのは、利用者が明示したときの `overwrite: true` だけ
 3. XSD に違反する DM は書かれない（`schema-invalid`）。`allowInvalid: true` は、利用者が明示したときだけ。文書の版の XSD が無い DM も書かれない（`schema-issue-mismatch`。`allowInvalid: true` でも書けない）。Phase 5 の「文書の版の XSD が無いとき」に従う
 4. 応答の `written`（書いたパス）を控える。`ledger` と `icnNext` の保存を提案する
-5. 書いた DM を `verify_data_module`（`path`、`csdbDirs`）で確かめる。結果を Phase 5 の書き方で報告する。書いた直後のファイルが verify・reader から見えるかは Phase 8 の注意を読む
+5. 書いた DM を `verify_data_module`（`path`）で確かめる。結果を Phase 5 の書き方で報告する。書いた直後のファイルが verify・reader から見えるかは Phase 8 の注意を読む
 
 ### Phase 8 — DML との照合
 
-verify の `reconcile_dml` を `csdbDirs` で呼ぶ（`path` を省くと、CSDB にある DML と DDN をすべて照合する）。
+verify の `reconcile_dml` を呼ぶ（`path` を省くと、CSDB にある DML と DDN をすべて照合する）。
 
 - **書いた直後の DM が見えること。** verify 0.6.1・reader 0.7.1 以降は、サーバーを起動した後に書いたファイルも次の呼び出しから見える。それより古い版は、起動時に作った CSDB の索引を使い続けるので、書いた直後の DM・PM が見えない（見つからない、件数に入らない）ことがある。その場合は、該当の MCP（verify・reader）を起動し直してからやり直す。作った DM が `not-found` や `notListed` に出ない（そもそも見えない）ときは、DML のせいと決める前にこれを疑う
 - 応答の `lists[]` が空なら、CSDB に DML が無い。「DML なし」と報告する

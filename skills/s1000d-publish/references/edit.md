@@ -63,7 +63,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 
 2. `revised` か `status` で、発行番号が `002` 以降のときは、更新の理由も聞く（文と `updateReasonType`）。前の版の理由はすべて消えるので、1 つも無いままだと既定 BREX の BREX-S1-00038 に違反する。聞いた理由は、`start_revision` の `reason` に渡す
 3. この変更で、検証のやり直しが要るかを、利用者に聞く（writer 0.12.0 以降）。**自分で決めない。** 変更して検証のやり直しが要る DM は、品質保証の状態を「検証していない」（`unverified`）に戻す決まりがある（仕様書の Chap 3.7 Para 2.3）。要ると答えたら `qualityAssurance: "unverified"` を渡す。要らない・分からないと答えたら渡さない（品質保証の状態は変わらない。発行のときに、E8 でもう一度聞く）
-4. `start_revision` を、`path`・`csdbDirs`・`issueType`（と `reason`・`qualityAssurance`）を付けて、`write` なしで呼ぶ。応答を読む
+4. `start_revision` を、`path`・`issueType`（と `reason`・`qualityAssurance`）を付けて、`write` なしで呼ぶ。応答を読む
 
    | 項目 | 読み方 |
    |---|---|
@@ -157,7 +157,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 
 ### E4 — 書かずに呼ぶ
 
-`edit_data_module` を、`path`（DM のファイル）、`csdbDirs`、`edits` を付けて、`write` なしで呼ぶ。応答の次の項目を、この順に読む。
+`edit_data_module` を、`path`（DM のファイル）、`edits` を付けて、`write` なしで呼ぶ。応答の次の項目を、この順に読む。
 
 | 項目 | 読み方 |
 |---|---|
@@ -203,7 +203,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 
 ### E6 — 書き込んで、確かめる
 
-1. 利用者の確認の後に、同じ `edits`（と、渡していたなら同じ `marking`）を `write: true` で呼ぶ。`path` のファイルが上書きされるので、`overwrite` は付けない（`add_reason_for_update` も同じ）。`written[]` にファイルのパスが入る。`writeSkipped` が返ったら、`reason` と `detail` をそのまま伝える
+1. 利用者の確認の後に、同じ `edits`（と、渡していたなら同じ `marking`）を `write: true` で呼ぶ。`path` のファイルが上書きされるので、`overwrite` は付けない（`add_reason_for_update` も同じ）。`written[]` にファイルのパスが入る。`writeSkipped` が返ったら、`reason` と `detail` をそのまま伝える。`read-only-location` は、`path` が入力の置き場所（読むだけ）にあるという意味で、ファイルは変わっていない（writer 0.21.0 以降。応答に `xml` が付く）。CSDB の中の DM を編集し直すか、利用者に確かめてから、その `xml` を `path` なしで渡して CSDB に書く
 2. verify の `verify_data_module` で、書いたファイルを検証する
 3. 報告する。[report.md](report.md) の雛形のうち、該当する項目だけを使い、「材料と目的」に「CSDB にある DM の構造の編集」と書く。次を必ず入れる
    - 対象の DM（DMC、版、ファイル）
@@ -219,7 +219,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
 編集上の変更（`urt01`）の理由と、`issueType` が `revised`・`status` の版の理由は、`add_reason_for_update` で足す。変更の印で示す変更の理由には使わない（その理由は、`edit_data_module` の `marking.reason` が印と一緒に足す）。
 
 1. 理由の文と `updateReasonType` を、利用者に聞く。自分で書かない
-2. `add_reason_for_update` を、`path`（作業中の版のファイル）・`csdbDirs`・`reason` を付けて、`write` なしで呼ぶ。`added` が `false` なら、`refusals[]` を伝える（`released-issue`: 発行済みの版。先に E1a）
+2. `add_reason_for_update` を、`path`（作業中の版のファイル）・`reason` を付けて、`write` なしで呼ぶ。`added` が `false` なら、`refusals[]` を伝える（`released-issue`: 発行済みの版。先に E1a）
 3. 足される理由（`reasonForUpdate`）を利用者に示し、確認の後に `write: true` で呼ぶ
 4. 報告に、足した理由（`id`・`updateReasonType`・文）を書く
 
@@ -236,7 +236,7 @@ writer が 0.5.x のときは `edit_data_module` だけがあり、`marking` も
    | 品質保証の状態 | `qualityAssurance` | 「検証していない」は `"unverified"`。「検証した」は `{ "first": … }`（2 回目の検証もしたなら `"second"` も）。方法は `tabtop`（机上）・`onobject`（実物）・`ttandoo`（両方）から、利用者が選ぶ。「書かれているままにする」は `"keep"`。reader で読んだいまの状態を示してから聞く |
    | `issueType` | `issueType` | **`issueType` が `new` のままの作業中の版を、発行番号 `002` 以降として発行するときだけ**聞く（`changed`・`revised`・`status`）。ほかのときは渡さない（渡すと `issue-type-input-error` で断られる） |
 
-3. `release_issue` を、`path`（作業中の版のファイル）・`csdbDirs` と上の値を付けて、`write` なしで呼ぶ。応答を読む
+3. `release_issue` を、`path`（作業中の版のファイル）と上の値を付けて、`write` なしで呼ぶ。応答を読む
 
    | 項目 | 読み方 |
    |---|---|

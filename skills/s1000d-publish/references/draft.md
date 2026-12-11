@@ -79,8 +79,7 @@
       "itemLocationCode": "D"
     },
     "icn": { "cageCode": "K0001", "next": 1 }
-  },
-  "csdbDirs": ["/path/to/csdb"]
+  }
 }
 ```
 
@@ -119,15 +118,14 @@
       "itemLocationCode": "D"
     },
     "icn": { "cageCode": "K0001", "next": 1 }
-  },
-  "csdbDirs": ["/path/to/csdb"]
+  }
 }
 ```
 
 > [!WARNING]
 > 上の例の `securityClassification`、`applic`、モデル識別コード、SNS、情報コード、CAGE コードは**試作用の値で意味を持たない**。実際の DM では、利用者に聞いた値、プロジェクトで登録したコードを使う。
 
-`csdbDirs` は 1 件目が書き込み先。無いと参照が解決できず、書き込みもできない。
+CSDB は引数では渡さない。起動時の設定（`S1000D_CSDB_DIR`、または設定ファイルの `csdbDirs`）の 1 件目が書き込み先になる。設定されていないと参照が解決できず、書き込みもできない。
 
 ## CSDB にある DM を材料にしない
 
