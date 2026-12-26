@@ -28,6 +28,7 @@ description: 構造化した下書き（題名・段落・手順・警告・表�
 | s1000d-verify-mcp | **必須** | 0.6.1 | `verify_data_module`（書いた DM の検証）、`reconcile_dml`（DML との照合）、`check_references` |
 | s1000d-brex-mcp | 任意 | 0.4.0 | `explain_brex`（プロジェクトの BREX の決まりの説明）、`lookup_value`（許可値） |
 | s1000d-reader-mcp | 任意（`edit_data_module` の手順では必要） | 0.13.0 | `read_data_module`（CSDB にある DM の題名・版・参照先を確かめる。`includeLocation: true` で、`edit_data_module` に渡す場所の `location.path` を得る。読んだ本文を下書きに写して作り直すことには使わない） |
+| s1000d-spec-mcp | 任意（未公開） | 0.1.0 | `get_section`（決まりや修正の候補が挙げる仕様書の章・Para を原文で確かめる）。無ければ章・Para の番号を写すだけにし、報告に「仕様書の原文は未確認（ツール未接続）」と書く |
 
 writer か verify が未接続なら、作業は成立しない。次を伝えて停止する。
 
@@ -209,6 +210,16 @@ s1000d-writer-mcp 0.17.0・s1000d-verify-mcp 0.16.0・s1000d-reader-mcp 0.22.0 �
 
 下書きの内容に直す問題（文の誤り、足りない節）は、修正の候補ではなく、Phase 4 に戻って下書きを直す。
 
+### 仕様書の根拠を引く（Phase 2・6 の補助。s1000d-spec-mcp があるとき）
+
+`explain_brex` のルールの説明や `fixes[].problem` に、仕様書の番地（`Chap 3.9.5.1, Para 2.1.2` の形）が書かれていることがある。s1000d-spec-mcp が接続されていれば、その番地の原文を `get_section` で読める。手順は [references/spec.md](references/spec.md)。要点だけ書く。
+
+- 引くのは、利用者が決まりや修正の理由を尋ねたときと、候補を選んでもらうための説明にルールの文だけでは足りないときだけ。すべての項目については引かない
+- `issue` には、作る DM の S1000D の版（`verification.target.issue`）を渡す。その版の仕様書が無いと断られたら、別の版で引き直さず、「未確認（Issue <版> の仕様書なし）」と書く
+- 原文を読んでも、サーバーの判定を変えない。候補の外の値を選ばない
+- 仕様書の文を、下書きの段落や手順に入れない。報告には、応答の `citation`（版・章・Para・ページ）だけを書く
+- s1000d-spec-mcp は未公開で、無い環境のほうが多い。無ければこの手順を飛ばし、報告に「仕様書の原文は未確認（ツール未接続）」と書いて先へ進む。接続を求めて止まらない
+
 ### Phase 7 — 書き込む
 
 1. 書き込み先（設定の CSDB の 1 件目）、ファイル名、版を利用者に示し、**確認を得る**
@@ -241,6 +252,7 @@ verify の `reconcile_dml` を呼ぶ（`path` を省くと、CSDB にある DML 
 - `schema-not-found` と `not-run` を合格と書くこと
 - `valid` と `passed` を「S1000D に準拠している」と書くこと
 - BREX の決まりを、応答に無い内容で説明すること
+- 仕様書の文を、下書き・DM・報告に写すこと（s1000d-spec-mcp で確かめた箇所は、`citation` だけを書く）。仕様書の原文を読んで、サーバーの判定を変えること
 - DML を作る・更新する（writer にまだ無い）
 - CSDB にある DM を reader で読み、その木を下書きに写して作り直すこと（元の内容が落ちる）
 - 利用者が明示していないのに、発行済みの版を編集すること（`edit_data_module` の `allowReleasedIssue: true`）

@@ -55,6 +55,7 @@ flowchart LR
 | [s1000d-verify-mcp](https://www.npmjs.com/package/@shuji-bonji/s1000d-verify-mcp) | 必須 | 0.6.1 | `verify_data_module`、`reconcile_dml` |
 | [s1000d-brex-mcp](https://www.npmjs.com/package/@shuji-bonji/s1000d-brex-mcp) | 任意 | 0.4.0 | `explain_brex` |
 | [s1000d-reader-mcp](https://www.npmjs.com/package/@shuji-bonji/s1000d-reader-mcp) | 任意 | 0.13.0 | `read_data_module`（`edit_data_module` の手順では必要） |
+| s1000d-spec-mcp（未公開） | 任意 | 0.1.0 | `get_section`（決まりや修正の候補が挙げる仕様書の章・Para を原文で確かめます） |
 
 `s1000d-writer-mcp` と `s1000d-verify-mcp` は `plugin.json` の `dependencies` に宣言してあります。任意のサーバーが無いときは、報告の該当項目に「未実施（ツール未接続）」と書きます。
 
